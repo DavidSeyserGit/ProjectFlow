@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProjectFlow — Finally, a task app that gets out of your way</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --black: #0a0a0a;
+            --white: #ffffff;
+            --gray-50: #fafafa;
+            --gray-100: #f5f5f5;
+            --gray-400: #a3a3a3;
+            --gray-500: #737373;
+            --gray-600: #525252;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+            background: var(--white);
+            color: var(--black);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Animated contour background */
+        .contour-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.35;
+            overflow: hidden;
+        }
+
+        .contour-bg svg {
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            top: -50%;
+            left: -50%;
+            animation: drift 60s ease-in-out infinite;
+        }
+
+        @keyframes drift {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(2%, 1%) rotate(1deg); }
+            50% { transform: translate(0, 2%) rotate(0deg); }
+            75% { transform: translate(-2%, 1%) rotate(-1deg); }
+        }
+
+        /* Clouds */
+        .clouds {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .cloud {
+            position: absolute;
+            opacity: 0.6;
+        }
+
+        .cloud svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .cloud-1 {
+            width: 400px;
+            top: 10%;
+            left: -10%;
+            animation: float-cloud-1 80s ease-in-out infinite;
+        }
+
+        .cloud-2 {
+            width: 300px;
+            top: 40%;
+            right: -5%;
+            animation: float-cloud-2 90s ease-in-out infinite;
+        }
+
+        .cloud-3 {
+            width: 250px;
+            top: 70%;
+            left: 5%;
+            animation: float-cloud-3 70s ease-in-out infinite;
+        }
+
+        @keyframes float-cloud-1 {
+            0%, 100% { transform: translateX(0) translateY(0); }
+            50% { transform: translateX(15vw) translateY(10px); }
+        }
+
+        @keyframes float-cloud-2 {
+            0%, 100% { transform: translateX(0) translateY(0); }
+            50% { transform: translateX(-12vw) translateY(-15px); }
+        }
+
+        @keyframes float-cloud-3 {
+            0%, 100% { transform: translateX(0) translateY(0); }
+            50% { transform: translateX(10vw) translateY(8px); }
+        }
+
+        /* Hero */
+        .hero {
+            position: relative;
+            z-index: 5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 2rem;
+            max-width: 900px;
+            margin: 0 auto;
+            background: transparent;
+            scroll-snap-align: start;
+        }
+
+        .hero-label {
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--gray-400);
+            margin-bottom: 1.5rem;
+        }
+
+        .hero h1 {
+            font-size: clamp(3rem, 10vw, 6rem);
+            font-weight: 600;
+            line-height: 1.05;
+            letter-spacing: -0.03em;
+            margin-bottom: 2rem;
+            margin-left: -0.04em;
+        }
+
+        .hero-subtitle {
+            font-size: clamp(1.125rem, 2.5vw, 1.5rem);
+            color: var(--gray-500);
+            max-width: 540px;
+            line-height: 1.5;
+            margin-bottom: 3rem;
+        }
+
+        .cta-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .cta-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.625rem;
+            background: var(--black);
+            color: var(--white);
+            padding: 1rem 1.75rem;
+            border-radius: 100px;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 1rem;
+            transition: opacity 0.2s;
+        }
+
+        .cta-primary:hover {
+            opacity: 0.8;
+        }
+
+        .cta-primary svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .cta-note {
+            font-size: 0.9rem;
+            color: var(--gray-400);
+        }
+
+        /* Scroll indicator */
+        .scroll-hint {
+            position: absolute;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            color: var(--gray-400);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            animation: float 2s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(6px); }
+        }
+
+        /* Problem Section */
+        .problem {
+            position: relative;
+            z-index: 5;
+            background: linear-gradient(
+                to bottom,
+                rgba(255, 255, 255, 0) 0%,
+                rgba(250, 250, 250, 0.5) 15%,
+                rgba(250, 250, 250, 0.7) 100%
+            );
+            padding: 10rem 2rem 8rem;
+            scroll-snap-align: start;
+        }
+
+        .problem-inner {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .problem-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: var(--gray-400);
+            margin-bottom: 1.5rem;
+        }
+
+        .problem h2 {
+            font-size: clamp(1.75rem, 5vw, 3rem);
+            font-weight: 600;
+            line-height: 1.2;
+            letter-spacing: -0.02em;
+            max-width: 700px;
+            margin-bottom: 4rem;
+        }
+
+        .features {
+            display: grid;
+            gap: 3rem;
+        }
+
+        @media (min-width: 640px) {
+            .features {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 2rem;
+            }
+        }
+
+        .feature h3 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+        }
+
+        .feature p {
+            color: var(--gray-600);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        /* How it works */
+        .how {
+            position: relative;
+            z-index: 5;
+            background: rgba(255, 255, 255, 0.75);
+            padding: 8rem 2rem;
+            scroll-snap-align: start;
+        }
+
+        .how-inner {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .how-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: var(--gray-400);
+            margin-bottom: 1.5rem;
+        }
+
+        .how h2 {
+            font-size: clamp(1.75rem, 5vw, 3rem);
+            font-weight: 600;
+            line-height: 1.2;
+            letter-spacing: -0.02em;
+            margin-bottom: 4rem;
+        }
+
+        .steps {
+            display: grid;
+            gap: 2rem;
+        }
+
+        @media (min-width: 640px) {
+            .steps {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .step {
+            position: relative;
+            padding-left: 3rem;
+        }
+
+        .step-number {
+            position: absolute;
+            left: 0;
+            top: 0;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--gray-400);
+        }
+
+        .step h3 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .step p {
+            color: var(--gray-600);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        /* Final CTA */
+        .final {
+            position: relative;
+            z-index: 5;
+            background: transparent;
+            color: var(--black);
+            min-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 6rem 2rem;
+        }
+
+        .final h2 {
+            font-size: clamp(2rem, 6vw, 3.5rem);
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            margin-bottom: 1.5rem;
+        }
+
+        .final p {
+            color: var(--gray-500);
+            margin-bottom: 2.5rem;
+            font-size: 1.1rem;
+        }
+
+        .cta-secondary {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.625rem;
+            background: var(--black);
+            color: var(--white);
+            padding: 1rem 1.75rem;
+            border-radius: 100px;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 1rem;
+            transition: opacity 0.2s;
+        }
+
+        .cta-secondary:hover {
+            opacity: 0.8;
+        }
+
+        .cta-secondary svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* Footer */
+        footer {
+            position: relative;
+            z-index: 5;
+            padding: 3rem 2rem;
+            text-align: center;
+            font-size: 0.85rem;
+            background: transparent;
+        }
+
+        .coffee-link {
+            color: var(--gray-400);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .coffee-link:hover {
+            color: var(--gray-600);
+        }
+
+        /* Scroll Animations */
+        .fade-up {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+
+        .fade-up.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .stagger-1 { transition-delay: 0.1s; }
+        .stagger-2 { transition-delay: 0.2s; }
+        .stagger-3 { transition-delay: 0.3s; }
+
+    </style>
+</head>
+<body>
+    <div class="contour-bg">
+        <svg viewBox="0 0 1000 1000" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M-100 400 Q 150 350, 300 400 T 600 380 T 900 420 T 1200 400" stroke="#e5e5e5" stroke-width="1" fill="none"/>
+            <path d="M-100 450 Q 200 400, 350 460 T 650 440 T 950 480 T 1200 450" stroke="#e5e5e5" stroke-width="1" fill="none"/>
+            <path d="M-100 500 Q 180 450, 400 520 T 700 490 T 1000 530 T 1200 500" stroke="#e5e5e5" stroke-width="1" fill="none"/>
+            <path d="M-100 550 Q 220 500, 380 570 T 680 540 T 980 580 T 1200 550" stroke="#e5e5e5" stroke-width="1" fill="none"/>
+            <path d="M-100 600 Q 160 560, 320 620 T 620 590 T 920 630 T 1200 600" stroke="#e5e5e5" stroke-width="1" fill="none"/>
+            <path d="M-100 650 Q 200 610, 360 680 T 660 640 T 960 690 T 1200 650" stroke="#e5e5e5" stroke-width="1" fill="none"/>
+            <path d="M-100 700 Q 170 670, 340 730 T 640 700 T 940 740 T 1200 700" stroke="#e5e5e5" stroke-width="1" fill="none"/>
+            <ellipse cx="500" cy="500" rx="300" ry="200" stroke="#e5e5e5" stroke-width="1" fill="none"/>
+            <ellipse cx="500" cy="500" rx="250" ry="160" stroke="#e5e5e5" stroke-width="1" fill="none"/>
+            <ellipse cx="500" cy="500" rx="200" ry="120" stroke="#e5e5e5" stroke-width="1" fill="none"/>
+            <ellipse cx="500" cy="500" rx="150" ry="80" stroke="#e5e5e5" stroke-width="1" fill="none"/>
+            <ellipse cx="500" cy="500" rx="100" ry="50" stroke="#e5e5e5" stroke-width="1" fill="none"/>
+            <ellipse cx="500" cy="500" rx="50" ry="25" stroke="#e5e5e5" stroke-width="1" fill="none"/>
+            <ellipse cx="200" cy="300" rx="150" ry="100" stroke="#e5e5e5" stroke-width="1" fill="none"/>
+            <ellipse cx="200" cy="300" rx="100" ry="60" stroke="#e5e5e5" stroke-width="1" fill="none"/>
+            <ellipse cx="200" cy="300" rx="50" ry="30" stroke="#e5e5e5" stroke-width="1" fill="none"/>
+            <ellipse cx="800" cy="700" rx="180" ry="120" stroke="#e5e5e5" stroke-width="1" fill="none"/>
+            <ellipse cx="800" cy="700" rx="130" ry="80" stroke="#e5e5e5" stroke-width="1" fill="none"/>
+            <ellipse cx="800" cy="700" rx="80" ry="45" stroke="#e5e5e5" stroke-width="1" fill="none"/>
+            <ellipse cx="800" cy="700" rx="35" ry="20" stroke="#e5e5e5" stroke-width="1" fill="none"/>
+        </svg>
+    </div>
+
+    <!-- Stylized clouds -->
+    <div class="clouds">
+        <div class="cloud cloud-1">
+            <svg viewBox="0 0 200 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <ellipse cx="50" cy="50" rx="40" ry="25" fill="#e8e8e8"/>
+                <ellipse cx="90" cy="45" rx="50" ry="30" fill="#ebebeb"/>
+                <ellipse cx="140" cy="50" rx="45" ry="25" fill="#e8e8e8"/>
+                <ellipse cx="70" cy="35" rx="30" ry="20" fill="#f0f0f0"/>
+                <ellipse cx="110" cy="30" rx="35" ry="22" fill="#f2f2f2"/>
+            </svg>
+        </div>
+        <div class="cloud cloud-2">
+            <svg viewBox="0 0 180 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <ellipse cx="45" cy="45" rx="35" ry="22" fill="#eaeaea"/>
+                <ellipse cx="85" cy="40" rx="45" ry="26" fill="#ededed"/>
+                <ellipse cx="130" cy="45" rx="40" ry="22" fill="#eaeaea"/>
+                <ellipse cx="90" cy="28" rx="30" ry="18" fill="#f0f0f0"/>
+            </svg>
+        </div>
+        <div class="cloud cloud-3">
+            <svg viewBox="0 0 160 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <ellipse cx="40" cy="40" rx="32" ry="18" fill="#ececec"/>
+                <ellipse cx="80" cy="35" rx="40" ry="22" fill="#efefef"/>
+                <ellipse cx="120" cy="40" rx="35" ry="18" fill="#ececec"/>
+                <ellipse cx="75" cy="25" rx="25" ry="15" fill="#f3f3f3"/>
+            </svg>
+        </div>
+    </div>
+
+    <section class="hero">
+        <p class="hero-label">Task management for Mac</p>
+        <h1>Think less.<br>Do more.</h1>
+        <p class="hero-subtitle">A task app that doesn't fight your brain. Type your thoughts, see them become clear steps. No accounts. No cloud. Just you and your work.</p>
+        <div class="cta-group">
+            <a href="#" class="cta-primary">
+                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+                Download for Mac
+            </a>
+            <span class="cta-note">Free forever. Offline-first.</span>
+        </div>
+    </section>
+
+    <section class="problem">
+        <div class="problem-inner">
+            <p class="problem-label fade-up">The problem</p>
+            <h2 class="fade-up">Most productivity apps add friction. More features, more setup, more cognitive load. We built the opposite.</h2>
+
+            <div class="features">
+                <div class="feature fade-up stagger-1">
+                    <h3>Zero setup</h3>
+                    <p>Download. Open. Start working. No tutorials, no onboarding flows, no configuration.</p>
+                </div>
+                <div class="feature fade-up stagger-2">
+                    <h3>Completely offline</h3>
+                    <p>Your data lives on your Mac. No accounts, no syncing, no servers. It's yours.</p>
+                </div>
+                <div class="feature fade-up stagger-3">
+                    <h3>Ruthlessly simple</h3>
+                    <p>One window. One purpose. No sidebars, dashboards, or features you'll never use.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="how">
+        <div class="how-inner">
+            <p class="how-label fade-up">How it works</p>
+            <h2 class="fade-up">Three steps. That's it.</h2>
+
+            <div class="steps">
+                <div class="step fade-up stagger-1">
+                    <span class="step-number">1</span>
+                    <h3>Dump your thoughts</h3>
+                    <p>Type whatever's on your mind. Messy is fine.</p>
+                </div>
+                <div class="step fade-up stagger-2">
+                    <span class="step-number">2</span>
+                    <h3>See clear steps</h3>
+                    <p>Your chaos becomes a simple list of things to do.</p>
+                </div>
+                <div class="step fade-up stagger-3">
+                    <span class="step-number">3</span>
+                    <h3>Check them off</h3>
+                    <p>Do the work. Feel the progress. Repeat.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="final">
+        <h2 class="fade-up">Ready when you are.</h2>
+        <p class="fade-up">No signup. No credit card. Just download and go.</p>
+        <a href="#" class="cta-secondary fade-up">
+            <svg fill="currentColor" viewBox="0 0 24 24"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+            Download for Mac
+        </a>
+    </section>
+
+    <footer>
+        <a href="#" class="coffee-link">Buy me a coffee</a>
+    </footer>
+
+    <script>
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        });
+
+        document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+    </script>
+</body>
+</html>
